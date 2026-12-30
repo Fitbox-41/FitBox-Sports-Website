@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { ProductContext } from '../context/ProductContext';
 import { useSettings } from '../context/SettingsContext';
+// TEMPORARY NEW YEAR 2027 STICKER — remove import & JSX usage when season ends
+import { NewYearHeaderSticker } from './TemporaryNewYear';
 import './Header.css';
 
 /* ── Categories for Sub-Header ── */
@@ -232,12 +234,15 @@ export default function Header({ hideSubHeader = false, hideSaleRibbon = false }
       <div className="header-top">
         <div className="header-inner">
 
-          <Link to="/" className="logo" id="logo-link" onClick={() => setMenuOpen(false)}>
-            <picture>
-              <source media="(max-width: 900px)" srcSet="/fitbox-_red-white.webp" />
-              <img src="/fitbox-_red-white.webp" alt="FitBox Sports" className="header-logo-img" loading="lazy" decoding="async" />
-            </picture>
-          </Link>
+          <div className="header-brand-group">
+            <Link to="/" className="logo" id="logo-link" onClick={() => setMenuOpen(false)}>
+              <picture>
+                <source media="(max-width: 900px)" srcSet="/fitbox-_red-white.webp" />
+                <img src="/fitbox-_red-white.webp" alt="FitBox Sports" className="header-logo-img" loading="lazy" decoding="async" />
+              </picture>
+            </Link>
+            <NewYearHeaderSticker />
+          </div>
 
 
 

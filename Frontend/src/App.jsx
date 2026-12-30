@@ -32,6 +32,8 @@ import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
 import Loader from './components/Loader';
 import LoginRequiredModal from './components/LoginRequiredModal';
+// TEMPORARY NEW YEAR 2027 EFFECTS — remove import & JSX usage when season ends
+import TemporaryNewYearEffects from './components/TemporaryNewYear';
 import './index.css';
 
 // Scroll Management Component
@@ -92,6 +94,7 @@ function AppContent() {
   return (
     <>
       <BrowserRouter>
+        <TemporaryNewYearEffects />
         <LoginPromptModal />
         <LoginRequiredModal />
         <ScrollToTop />

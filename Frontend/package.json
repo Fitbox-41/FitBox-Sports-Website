@@ -14,6 +14,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "axios": "^1.16.1",
+    "falling-snow": "^1.0.0",
     "firebase": "^12.13.0",
     "lucide-react": "^1.17.0",
     "react": "^19.2.5",
