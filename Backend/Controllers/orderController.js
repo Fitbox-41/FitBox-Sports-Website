@@ -6,6 +6,8 @@ import { createDelhiveryShipment, trackDelhiveryShipment, cancelDelhiveryShipmen
 import { generateInvoice } from '../Utils/invoiceGenerator.js';
 import sendEmail from '../Utils/sendEmail.js';
 import WalletTransaction from '../Models/WalletTransaction.js';
+import { getPointsConfig, maxRedeemablePointsFor } from '../Utils/points.js';
+import { consumeOldestFirst, creditExpiry } from '../Utils/pointsExpiry.js';
 import crypto from 'crypto';
 import axios from 'axios';
 
@@ -94,14 +96,19 @@ export const placeOrder = async (req, res) => {
     }
 
     const pointsVal = Number(appliedPoints) || 0;
-    const POINT_VALUE_INR = 1; // 1 point = 1 INR discount
     let pointsDiscount = 0;
+
+    // Live rate + cap from admin settings (falls back to the defaults).
+    const pointsConfig = await getPointsConfig();
+    const POINT_VALUE_INR = pointsConfig.pointValueInr;
 
     if (pointsVal > 0) {
       const calculatedSubtotal = sanitizedItems.reduce((acc, item) => acc + (Number(item.price) * Number(item.quantity)), 0);
-      const max50PercentPoints = Math.floor((calculatedSubtotal * 0.5) / POINT_VALUE_INR);
-      if (pointsVal > max50PercentPoints) {
-        throw new Error(`Points redemption cannot exceed 50% of order subtotal (max ${max50PercentPoints} pts allowed for this order).`);
+      const maxAllowedPoints = maxRedeemablePointsFor(calculatedSubtotal, pointsConfig);
+      if (pointsVal > maxAllowedPoints) {
+        // The cap itself is a T&C matter and isn't advertised at the point of
+        // sale, so the message states the allowance, not the percentage rule.
+        throw new Error(`You can redeem at most ${maxAllowedPoints} points on this order. Terms and conditions apply.`);
       }
     }
 
@@ -154,6 +161,13 @@ export const placeOrder = async (req, res) => {
 
     await session.commitTransaction();
     session.endSession();
+
+    // Attribute the spend to the oldest live credits, so points expire in the
+    // order they were earned. Deliberately after the commit and non-throwing:
+    // the balance is already correct, this only decides what expires next.
+    if (pointsVal > 0) {
+      await consumeOldestFirst(userId, pointsVal);
+    }
 
     res.status(200).json({
       success: true,
@@ -398,6 +412,8 @@ const markOnlineOrderFailed = async (order) => {
         userId: order.userId,
         type: 'credit',
         amount: order.appliedPoints,
+        remaining: order.appliedPoints,
+        expiresAt: creditExpiry(),
         balanceAfter: refunded.walletBalance,
         source: 'checkout_refund',
         sourceId: order._id.toString(),
@@ -870,6 +886,8 @@ export const cancelOrder = async (req, res) => {
           userId: order.userId,
           type: 'credit',
           amount: order.appliedPoints,
+          remaining: order.appliedPoints,
+          expiresAt: creditExpiry(),
           balanceAfter: refunded.walletBalance,
           source: 'checkout_refund',
           sourceId: order._id.toString(),
